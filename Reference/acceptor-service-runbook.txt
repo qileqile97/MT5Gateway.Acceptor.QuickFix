@@ -1,0 +1,49 @@
+MT5 ACCEPTOR -- RUN AS A WINDOWS SERVICE
+Elevated PowerShell on the acceptor server. Pick ONE method.
+DEPLOY = C:\Users\Administrator\Documents\MT5Gateway.Acceptor.QuickFix
+
+
+========================================================================
+A. net8 BUILD -- no wrapper needed  (current build; use this)
+========================================================================
+
+1.  Copy bin\x64\Debug\net8.0\*  ->  DEPLOY        (whole folder, not just the exe)
+
+2.  sc.exe create MT5Acceptor binPath= "C:\Users\Administrator\Documents\MT5Gateway.Acceptor.QuickFix\MT5Gateway.Acceptor.QuickFix.exe" start= auto DisplayName= "MT5 Gateway Acceptor"
+
+3.  sc.exe start MT5Acceptor
+
+4.  Get-Service MT5Acceptor
+
+
+========================================================================
+B. VIA NSSM -- for an exe that is NOT a .NET Generic Host app
+========================================================================
+
+1.  powershell -Command "[Net.ServicePointManager]::SecurityProtocol='Tls12'; Invoke-WebRequest https://nssm.cc/release/nssm-2.24.zip -OutFile $env:TEMP\nssm.zip; Expand-Archive $env:TEMP\nssm.zip $env:TEMP\nssm -Force; New-Item -ItemType Directory -Force C:\Tools | Out-Null; Copy-Item $env:TEMP\nssm\nssm-2.24\win64\nssm.exe C:\Tools\nssm.exe"
+
+2.  Copy the build output  ->  DEPLOY               (whole folder, not just the exe)
+
+3.  C:\Tools\nssm.exe install MT5Acceptor "C:\Users\Administrator\Documents\MT5Gateway.Acceptor.QuickFix\MT5Gateway.Acceptor.QuickFix.exe"
+
+4.  C:\Tools\nssm.exe set MT5Acceptor AppDirectory "C:\Users\Administrator\Documents\MT5Gateway.Acceptor.QuickFix"
+    C:\Tools\nssm.exe set MT5Acceptor Start SERVICE_AUTO_START
+
+5.  sc.exe start MT5Acceptor
+
+6.  Get-Service MT5Acceptor
+
+
+========================================================================
+NOTES
+========================================================================
+sc.exe, not sc -- PowerShell aliases sc to Set-Content.
+The space after each "=" in sc.exe is required.
+start= auto / SERVICE_AUTO_START already restarts the service after a reboot.
+
+Optional -- restart after a crash while the machine stays up:
+    sc.exe failure MT5Acceptor reset= 86400 actions= restart/5000/restart/5000/restart/30000
+
+Remove:
+    sc.exe stop MT5Acceptor ; sc.exe delete MT5Acceptor
+    (NSSM: C:\Tools\nssm.exe stop MT5Acceptor ; C:\Tools\nssm.exe remove MT5Acceptor confirm)

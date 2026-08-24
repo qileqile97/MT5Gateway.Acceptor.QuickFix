@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- net48 -> net8.0 (2026-07-31). Reason: Microsoft.Extensions.Hosting.WindowsServices only exists
+         on .NET Core 3.0+, and it is what lets `sc create` register this exe directly (no NSSM wrapper).
+         net48 was inherited from the OnixS era; OnixS's FIX engine shipped for .NET Framework 4.8 only. -->
+    <TargetFramework>net8.0</TargetFramework>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <RootNamespace>MT5Gateway.Acceptor.QuickFix</RootNamespace>
+    <AssemblyName>MT5Gateway.Acceptor.QuickFix</AssemblyName>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <!-- A service starts with CWD = C:\Windows\System32. Everything (quickfix.cfg, spec\, store\, Logs\)
+         resolves from AppContext.BaseDirectory instead, so the working directory no longer matters. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- QuickFIX/n: Apache 2.0 licensed; replaces OnixS for FIX session + messaging.
+         1.14.0 matches the initiator (was pinned at 1.10.0 only because that was the last
+         netstandard2.0 build, i.e. the last one net48 could consume). -->
+    <!-- NOTE the package RENAME: 1.10 shipped as QuickFIXn.FIX4.4, 1.14 as QuickFIXn.FIX44. -->
+    <PackageReference Include="QuickFIXn.Core" Version="1.14.0" />
+    <PackageReference Include="QuickFIXn.FIX44" Version="1.14.0" />
+    <!-- Massive WebSocket frames are JSON arrays of objects; Newtonsoft.Json gives us
+         clean JArray/JObject traversal vs the casting noise of JavaScriptSerializer. -->
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <!-- ConfigurationManager (App.config appSettings) is not in the .NET Core BCL. -->
+    <PackageReference Include="System.Configuration.ConfigurationManager" Version="8.0.1" />
+    <!-- Generic Host + the one line that makes this exe a real Windows Service:
+         builder.UseWindowsService() in Program.cs. -->
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="8.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="8.0.1" />
+    <!-- DROPPED on net8.0 (both are in the BCL now):
+         System.Threading.Channels  - was needed for the decoupled WS read loop on net48
+         System.Net.Http reference  - HttpClient, used by TelegramNotifier -->
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="quickfix.cfg">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Include="spec\FIX44.xml">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Include="App.config" />
+  </ItemGroup>
+
+</Project>
